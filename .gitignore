@@ -1,6 +1,9 @@
 node_modules/
 coverage/
 dist/
+out/
+.nyc_output/
+*.tsbuildinfo
 .env
 .env.*
 *.log
