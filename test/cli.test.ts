@@ -65,6 +65,38 @@ test("correção de exemplo cria compensatório sem alterar o saldo original", (
   assert.match(output, /Saldo derivado: R\$ 3\.666,40/);
 });
 
+test("conciliação em tempo real lista classificações, divergências e resolução auditável", () => {
+  const output = runCli(["--conciliacao"]);
+  assert.match(output, /Conciliação em tempo real/);
+  assert.match(output, /Classificações dos eventos esperados/);
+  assert.match(output, /\[conciliado\] evt_fict_0001 -> lanc_fict_0001/);
+  assert.match(output, /\[divergente por valor\] evt_fict_conc_valor/);
+  assert.match(output, /\[divergente por conta\] evt_fict_conc_conta/);
+  assert.match(output, /\[duplicado\] evt_fict_0004/);
+  assert.match(output, /\[pendente\] evt_fict_conc_pendente/);
+  assert.match(output, /Fila de divergências/);
+  assert.match(output, /\[div_fict_0001\] divergente por valor — resolvida/);
+  assert.match(output, /\[div_fict_0002\] divergente por conta — aberta/);
+  assert.match(output, /\[div_fict_0003\] duplicado — aberta/);
+  assert.match(output, /\[div_fict_0004\] ausente — aberta/);
+  assert.match(output, /Próximo passo manual:/);
+  assert.match(output, /Resolução manual registrada/);
+  assert.match(output, /divergência resolvida div_fict_0001/);
+  assert.match(output, /- conciliado: 1/);
+  assert.match(output, /- pendente: 1/);
+  assert.match(output, /- divergente por valor: 1/);
+  assert.match(output, /- divergente por conta: 1/);
+  assert.match(output, /- duplicado: 1/);
+  assert.match(output, /- ausente: 1/);
+  assert.match(output, /Lançamentos no ledger: 6/);
+  assert.match(output, /Saldo derivado: R\$ 6\.042,95/);
+  assert.match(
+    output,
+    /Nenhum lançamento foi criado, editado, removido ou compensado pela conciliação/,
+  );
+  assert.match(output, /Ledger e saldo idênticos antes e depois da resolução: sim/);
+});
+
 test("mais de um modo na mesma execução retorna código de erro", () => {
   assert.throws(
     () => runCli(["--ledger", "--extrato"]),

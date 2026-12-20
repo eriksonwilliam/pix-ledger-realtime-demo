@@ -14,6 +14,7 @@ Os contratos e fixtures usam marcadores explícitos de ficção:
 | `pixKey` | `fict-<slug>@exemplo.invalid` (domínio reservado `.invalid`) |
 | Nomes | contêm `Fictício`, `Fictícia` ou `Exemplo` |
 | Conta de referência da demo | `fict-conta-demo@exemplo.invalid` |
+| `divergenceId` | prefixo `div_fict_` |
 
 Ferramentas externas (bancos, PSPs, rede) não fazem parte do escopo. A demo deve rodar sem nenhum dado real e sem acesso à internet em tempo de execução.
 
@@ -40,10 +41,10 @@ Ferramentas externas (bancos, PSPs, rede) não fazem parte do escopo. A demo dev
 ```text
 contracts/                Schema dos eventos Pix simulados
 data/                     Amostra NDJSON de eventos fictícios
-docs/                     Convenções, contrato de eventos, idempotência e ledger
-src/domain/               Tipos, validação, idempotência, dinheiro e ledger imutável
+docs/                     Convenções, contrato de eventos, idempotência, ledger e conciliação
+src/domain/               Tipos, validação, idempotência, dinheiro, ledger imutável e conciliação
 src/fixtures.ts           Leitura e validação da amostra
-src/cli.ts                Validação, visualização, ledger, extrato e correção
+src/cli.ts                Validação, visualização, ledger, extrato, correção e conciliação
 test/                     Testes com node:test
 ```
 
@@ -56,6 +57,7 @@ npm run typecheck
 npm test
 npm run validar
 npm run demo
+npm run conciliacao
 ```
 
 ## Commits
@@ -70,6 +72,7 @@ test: cobrir divergência de valor na conciliação
 
 ## Limites atuais
 
-- A CLI valida a amostra, exibe a linha do tempo e consulta o ledger e o extrato; nada é persistido entre execuções.
-- A idempotência (#2) e o ledger (#3) existem em memória, sem persistência entre execuções; conciliação (#4) e observabilidade (#5) ainda não existem.
-- Os testes garantem que a amostra é válida, única e integralmente fictícia, além de cobrir reenvios, conflitos, concorrência, retenção da idempotência, imutabilidade dos lançamentos, saldo derivado, compensações e ordem determinística do extrato.
+- A CLI valida a amostra, exibe a linha do tempo e consulta o ledger, o extrato e a conciliação; nada é persistido entre execuções.
+- A idempotência (#2), o ledger (#3) e a conciliação em tempo real (#4) existem em memória, sem persistência entre execuções; observabilidade (#5) ainda não existe.
+- A conciliação lê o ledger sem alterá-lo: divergências não mudam lançamentos nem forçam saldo, e a resolução é manual e auditável.
+- Os testes garantem que a amostra é válida, única e integralmente fictícia, além de cobrir reenvios, conflitos, concorrência, retenção da idempotência, imutabilidade dos lançamentos, saldo derivado, compensações, ordem determinística do extrato e, na conciliação, as seis classificações, pendência que vira conciliação, divergências por valor e conta, duplicidade, ausência, fila determinística, resolução auditável, reprocessamento idempotente e preservação do ledger e do saldo.

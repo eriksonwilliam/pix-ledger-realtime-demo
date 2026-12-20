@@ -80,4 +80,4 @@ O comando valida cada linha contra o schema e informa o número da linha em caso
 
 - Mudanças compatíveis (por exemplo, novo campo opcional) atualizam schema, tipos, documentação e testes na mesma alteração.
 - Mudanças incompatíveis exigem nova `schemaVersion`.
-- Idempotência (issue #2) e ledger (issue #3) consomem este contrato sem alterar o significado dos campos atuais; conciliação (#4) e observabilidade (#5) também o consumirão.
+- Idempotência (issue #2), ledger (issue #3) e conciliação (issue #4) consomem este contrato sem alterar o significado dos campos atuais; a observabilidade (#5) também o consumirá.
