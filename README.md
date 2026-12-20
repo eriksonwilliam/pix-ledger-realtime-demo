@@ -30,7 +30,9 @@ O contrato exige marcadores explícitos de ficção: IDs `evt_fict_*`, `idem_fic
 
 ## Status
 
-Fundação entregue pela issue #1: estrutura, convenções, contrato de eventos, amostra fictícia validável e comandos de acompanhamento. As próximas etapas adicionam idempotência (#2), ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts técnicos (#6).
+- Issue #1: fundação com estrutura, convenções, contrato de eventos, amostra fictícia validável e comandos de acompanhamento.
+- Issue #2: idempotência em memória com replay de reenvios, conflito explícito de payload, proteção contra duplicidade em andamento e retenção de chaves.
+- Próximas etapas: ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts técnicos (#6).
 
 ## Estrutura do repositório
 
@@ -39,7 +41,9 @@ contracts/pix-event.schema.json   Contrato JSON Schema (Draft 2020-12) dos event
 data/eventos-pix-ficticios.ndjson Amostra oficial de eventos 100% fictícios (um JSON por linha)
 docs/convencoes.md                Convenções do projeto e regras de dados fictícios
 docs/eventos-pix.md               Documentação dos campos, tipos e exemplos do contrato
+docs/idempotencia.md              Fluxos de idempotência, conflitos e retenção de chaves
 src/domain/pix-event.ts           Tipos TypeScript e validação contra o schema
+src/domain/idempotency.ts         Store de idempotência, digest canônico e conflitos
 src/fixtures.ts                   Leitura e validação da amostra NDJSON
 src/cli.ts                        Comandos de validação e exibição da demo
 test/                             Testes com node:test
@@ -69,6 +73,7 @@ Nenhum dado real, serviço externo ou movimentação financeira é necessário.
 3. Rode `npm run validar` para confirmar que a amostra respeita o contrato.
 4. Rode `npm run demo` para ver a linha do tempo e o resumo de entradas e saídas da conta fictícia.
 5. Compare a saída com a amostra e as regras de [`docs/convencoes.md`](docs/convencoes.md).
-6. Siga as issues do repositório para acompanhar a evolução: idempotência (#2), ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts (#6).
+6. Leia [`docs/idempotencia.md`](docs/idempotencia.md) para entender reenvios, conflitos de payload, duplicatas em andamento e retenção de chaves.
+7. Siga as issues do repositório para acompanhar a evolução: ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts (#6).
 
 As issues organizam o trabalho por tema, com objetivo, escopo, fora de escopo e critérios de aceite.

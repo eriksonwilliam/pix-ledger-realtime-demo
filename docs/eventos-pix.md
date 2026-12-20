@@ -72,7 +72,7 @@ O comando valida cada linha contra o schema e informa o número da linha em caso
 
 ## Regras que o schema não expressa
 
-- Todos os eventos da amostra têm `eventId`, `idempotencyKey` e `endToEndId` únicos. Reenvios de propósito são escopo da issue #2.
+- Todos os eventos da amostra têm `eventId`, `idempotencyKey` e `endToEndId` únicos. Reenvios de propósito são tratados pelo store de idempotência descrito em [`docs/idempotencia.md`](idempotencia.md).
 - Para `pix.received`, `payee.pixKey` é a conta de referência da demo; para `pix.sent`, é `payer.pixKey`. Essa convenção é verificada nos testes dos dados de exemplo.
 - Valores são sempre fictícios e não devem ser copiados de documentos, extratos ou sistemas reais.
 

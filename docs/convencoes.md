@@ -40,8 +40,8 @@ Ferramentas externas (bancos, PSPs, rede) não fazem parte do escopo. A demo dev
 ```text
 contracts/                Schema dos eventos Pix simulados
 data/                     Amostra NDJSON de eventos fictícios
-docs/                     Convenções e contrato de eventos
-src/domain/               Tipos e validação do contrato
+docs/                     Convenções, contrato de eventos e idempotência
+src/domain/               Tipos, validação do contrato e store de idempotência
 src/fixtures.ts           Leitura e validação da amostra
 src/cli.ts                Validação e visualização da demo
 test/                     Testes com node:test
@@ -68,8 +68,8 @@ docs: documentar cenário de reenvio fictício
 test: cobrir divergência de valor na conciliação
 ```
 
-## Limites da fundação (issue #1)
+## Limites atuais
 
 - A CLI apenas valida e exibe a amostra; nada é persistido.
-- Ainda não existem idempotência (#2), ledger (#3), conciliação (#4) nem observabilidade (#5).
-- Os testes garantem que a amostra é válida, única e integralmente fictícia.
+- A idempotência (#2) existe em memória, sem persistência entre execuções; ledger (#3), conciliação (#4) e observabilidade (#5) ainda não existem.
+- Os testes garantem que a amostra é válida, única e integralmente fictícia, além de cobrir reenvios, conflitos, concorrência e retenção da idempotência.
