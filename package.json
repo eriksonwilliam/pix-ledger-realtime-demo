@@ -13,6 +13,7 @@
     "ledger": "node src/cli.ts --ledger",
     "extrato": "node src/cli.ts --extrato",
     "correcao": "node src/cli.ts --correcao",
+    "conciliacao": "node src/cli.ts --conciliacao",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },
