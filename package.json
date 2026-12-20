@@ -1,6 +1,7 @@
 {
   "name": "pix-ledger-realtime-demo",
-  "version": "0.1.0",
+  "version": "1.0.0",
+  "license": "MIT",
   "private": true,
   "description": "Demo educacional de ledger Pix idempotente com conciliação em tempo real usando dados fictícios.",
   "type": "module",

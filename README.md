@@ -35,7 +35,8 @@ O contrato exige marcadores explícitos de ficção: IDs `evt_fict_*`, `idem_fic
 - Issue #3: ledger em memória com lançamentos imutáveis, saldo derivado, correção por compensação, extrato determinístico e deduplicação idempotente.
 - Issue #4: conciliação em tempo real com classificações, fila de divergências com motivo e próximo passo manual, resolução auditável e reprocessamento idempotente.
 - Issue #5: observabilidade em memória com métricas, logs estruturados seguros, correlação por evento fictício, alertas simulados e verificação local de saúde.
-- Próximas etapas: posts técnicos (#6).
+- Issue #6: notas técnicas sobre idempotência, ledger imutável e conciliação, README final e preparação da release v1.0.0.
+- Versão atual: `1.0.0` (demo educacional, em memória, somente com dados fictícios).
 
 ## Estrutura do repositório
 
@@ -48,6 +49,10 @@ docs/idempotencia.md              Fluxos de idempotência, conflitos e retençã
 docs/ledger.md                    Lançamentos imutáveis, saldo derivado, compensação e extrato
 docs/conciliacao.md               Conciliação em tempo real, classificações e fila de divergências
 docs/observabilidade.md           Métricas, logs seguros, correlação, alertas simulados e saúde da demo
+docs/posts/idempotencia-de-eventos-pix.md          Nota técnica sobre idempotência de eventos fictícios
+docs/posts/ledger-imutavel-saldo-derivado.md       Nota técnica sobre ledger imutável e saldo derivado
+docs/posts/conciliacao-tempo-real-divergencias.md  Nota técnica sobre conciliação e divergências sem forçar saldo
+LICENSE                           Licença MIT do projeto
 src/domain/pix-event.ts           Tipos TypeScript e validação contra o schema
 src/domain/idempotency.ts         Store de idempotência, digest canônico e conflitos
 src/domain/money.ts               Aritmética inteira em centavos e formatação BRL
@@ -82,6 +87,23 @@ npm run typecheck  # verifica os tipos TypeScript
 
 Nenhum dado real, serviço externo ou movimentação financeira é necessário.
 
+## Notas técnicas
+
+As notas em `docs/posts/` contam as decisões da demo em primeira pessoa, sempre com dados fictícios:
+
+- [`Idempotência de eventos Pix`](docs/posts/idempotencia-de-eventos-pix.md) — reenvios, digest canônico, conflito de payload, reserva em andamento e retenção (issue #2).
+- [`Ledger imutável com saldo derivado`](docs/posts/ledger-imutavel-saldo-derivado.md) — lançamentos congelados, saldo calculado, compensação e extrato determinístico (issue #3).
+- [`Conciliação em tempo real`](docs/posts/conciliacao-tempo-real-divergencias.md) — classificações, fila de divergências, resolução manual e divergência que não força saldo (issues #4 e #5).
+
+## Limites da demo
+
+- Todos os nomes, chaves, contas, eventos, valores e descrições são fictícios; o domínio `.invalid` e os marcadores `evt_fict_*`, `idem_fict_*`, `E_FICT_*`, `lanc_fict_*` e `div_fict_*` deixam isso explícito.
+- Não há integração com Pix real, bancos, PSPs, filas ou qualquer serviço externo.
+- O ledger, a idempotência, a conciliação e a observabilidade vivem somente em memória e não persistem entre execuções.
+- Não há servidor, autenticação, banco de dados nem controle de concorrência entre processos.
+- O projeto é uma demo educacional para estudar o fluxo; não é biblioteca pronta nem sistema financeiro.
+- Os testes cobrem o comportamento em memória e os artefatos da release, sem simular produção real.
+
 ## Como acompanhar a demo
 
 1. Leia [`docs/eventos-pix.md`](docs/eventos-pix.md) para entender os campos e os dois tipos de evento (`pix.received` e `pix.sent`).
@@ -93,6 +115,11 @@ Nenhum dado real, serviço externo ou movimentação financeira é necessário.
 7. Leia [`docs/ledger.md`](docs/ledger.md) e rode `npm run ledger`, `npm run extrato` e `npm run correcao` para ver lançamentos imutáveis, saldo derivado e compensação.
 8. Leia [`docs/conciliacao.md`](docs/conciliacao.md) e rode `npm run conciliacao` para acompanhar classificações, fila de divergências com motivo e próximo passo manual, resolução auditável e reprocessamento idempotente.
 9. Leia [`docs/observabilidade.md`](docs/observabilidade.md) e rode `npm run observabilidade` e `npm run saude` para ver métricas, logs estruturados sem dados sensíveis, correlação por evento fictício, alertas simulados e a saúde local da demo.
-10. Siga as issues do repositório para acompanhar a evolução: posts técnicos (#6).
+10. Leia as notas técnicas em `docs/posts/` para acompanhar as decisões de idempotência, ledger imutável e conciliação em tempo real.
+11. Consulte as issues do repositório para acompanhar a evolução; a issue #6 reúne as notas técnicas e a preparação da release v1.0.0.
 
 As issues organizam o trabalho por tema, com objetivo, escopo, fora de escopo e critérios de aceite.
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE).
