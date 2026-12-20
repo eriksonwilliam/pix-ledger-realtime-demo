@@ -1,0 +1,24 @@
+{
+  "name": "pix-ledger-realtime-demo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Demo educacional de ledger Pix idempotente com conciliação em tempo real usando dados fictícios.",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "demo": "node src/cli.ts",
+    "validar": "node src/cli.ts --validar",
+    "test": "node --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}
