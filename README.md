@@ -32,7 +32,8 @@ O contrato exige marcadores explícitos de ficção: IDs `evt_fict_*`, `idem_fic
 
 - Issue #1: fundação com estrutura, convenções, contrato de eventos, amostra fictícia validável e comandos de acompanhamento.
 - Issue #2: idempotência em memória com replay de reenvios, conflito explícito de payload, proteção contra duplicidade em andamento e retenção de chaves.
-- Próximas etapas: ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts técnicos (#6).
+- Issue #3: ledger em memória com lançamentos imutáveis, saldo derivado, correção por compensação, extrato determinístico e deduplicação idempotente.
+- Próximas etapas: conciliação e divergências (#4), observabilidade (#5) e posts técnicos (#6).
 
 ## Estrutura do repositório
 
@@ -42,10 +43,13 @@ data/eventos-pix-ficticios.ndjson Amostra oficial de eventos 100% fictícios (um
 docs/convencoes.md                Convenções do projeto e regras de dados fictícios
 docs/eventos-pix.md               Documentação dos campos, tipos e exemplos do contrato
 docs/idempotencia.md              Fluxos de idempotência, conflitos e retenção de chaves
+docs/ledger.md                    Lançamentos imutáveis, saldo derivado, compensação e extrato
 src/domain/pix-event.ts           Tipos TypeScript e validação contra o schema
 src/domain/idempotency.ts         Store de idempotência, digest canônico e conflitos
+src/domain/money.ts               Aritmética inteira em centavos e formatação BRL
+src/domain/ledger.ts              Ledger imutável, saldo derivado, compensação e extrato
 src/fixtures.ts                   Leitura e validação da amostra NDJSON
-src/cli.ts                        Comandos de validação e exibição da demo
+src/cli.ts                        Comandos de validação, exibição, ledger e extrato
 test/                             Testes com node:test
 ```
 
@@ -60,6 +64,9 @@ test/                             Testes com node:test
 npm install
 npm run validar    # valida a amostra contra contracts/pix-event.schema.json
 npm run demo       # valida e exibe a linha do tempo e o resumo dos eventos fictícios
+npm run ledger     # registra a amostra no ledger imutável e mostra o saldo derivado
+npm run extrato    # consulta o extrato fictício em ordem cronológica determinística
+npm run correcao   # demonstra uma correção por lançamento compensatório fictício
 npm test           # executa os testes
 npm run typecheck  # verifica os tipos TypeScript
 ```
@@ -74,6 +81,7 @@ Nenhum dado real, serviço externo ou movimentação financeira é necessário.
 4. Rode `npm run demo` para ver a linha do tempo e o resumo de entradas e saídas da conta fictícia.
 5. Compare a saída com a amostra e as regras de [`docs/convencoes.md`](docs/convencoes.md).
 6. Leia [`docs/idempotencia.md`](docs/idempotencia.md) para entender reenvios, conflitos de payload, duplicatas em andamento e retenção de chaves.
-7. Siga as issues do repositório para acompanhar a evolução: ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts (#6).
+7. Leia [`docs/ledger.md`](docs/ledger.md) e rode `npm run ledger`, `npm run extrato` e `npm run correcao` para ver lançamentos imutáveis, saldo derivado e compensação.
+8. Siga as issues do repositório para acompanhar a evolução: conciliação e divergências (#4), observabilidade (#5) e posts (#6).
 
 As issues organizam o trabalho por tema, com objetivo, escopo, fora de escopo e critérios de aceite.
