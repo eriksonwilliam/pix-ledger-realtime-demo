@@ -42,9 +42,9 @@ Ferramentas externas (bancos, PSPs, rede) não fazem parte do escopo. A demo dev
 contracts/                Schema dos eventos Pix simulados
 data/                     Amostra NDJSON de eventos fictícios
 docs/                     Convenções, contrato de eventos, idempotência, ledger e conciliação
-src/domain/               Tipos, validação, idempotência, dinheiro, ledger imutável e conciliação
+src/domain/               Tipos, validação, idempotência, dinheiro, ledger, conciliação e observabilidade
 src/fixtures.ts           Leitura e validação da amostra
-src/cli.ts                Validação, visualização, ledger, extrato, correção e conciliação
+src/cli.ts                Validação, visualização, ledger, extrato, correção, conciliação, observabilidade e saúde
 test/                     Testes com node:test
 ```
 
@@ -73,6 +73,7 @@ test: cobrir divergência de valor na conciliação
 ## Limites atuais
 
 - A CLI valida a amostra, exibe a linha do tempo e consulta o ledger, o extrato e a conciliação; nada é persistido entre execuções.
-- A idempotência (#2), o ledger (#3) e a conciliação em tempo real (#4) existem em memória, sem persistência entre execuções; observabilidade (#5) ainda não existe.
+- A idempotência (#2), o ledger (#3), a conciliação em tempo real (#4) e a observabilidade (#5) existem em memória, sem persistência entre execuções.
 - A conciliação lê o ledger sem alterá-lo: divergências não mudam lançamentos nem forçam saldo, e a resolução é manual e auditável.
-- Os testes garantem que a amostra é válida, única e integralmente fictícia, além de cobrir reenvios, conflitos, concorrência, retenção da idempotência, imutabilidade dos lançamentos, saldo derivado, compensações, ordem determinística do extrato e, na conciliação, as seis classificações, pendência que vira conciliação, divergências por valor e conta, duplicidade, ausência, fila determinística, resolução auditável, reprocessamento idempotente e preservação do ledger e do saldo.
+- A observabilidade (#5) usa logs estruturados com allowlist de campos e correlação por evento fictício; métricas, logs e alertas simulados ficam em memória e nunca registram nomes, chaves Pix, descrições ou valores. Veja [`docs/observabilidade.md`](observabilidade.md).
+- Os testes garantem que a amostra é válida, única e integralmente fictícia, além de cobrir reenvios, conflitos, concorrência, retenção da idempotência, imutabilidade dos lançamentos, saldo derivado, compensações, ordem determinística do extrato, na conciliação, as seis classificações, pendência que vira conciliação, divergências por valor e conta, duplicidade, ausência, fila determinística, resolução auditável, reprocessamento idempotente e preservação do ledger e do saldo, e, na observabilidade, métricas, correlação entre idempotência, ledger e conciliação, logs sem dados sensíveis, alertas simulados de divergência e atraso e saúde local da demo.

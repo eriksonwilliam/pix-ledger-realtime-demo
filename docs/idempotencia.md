@@ -87,6 +87,6 @@ Saída esperada: `processed` no primeiro envio e `replayed` com `lanc_fict_exemp
 ## Limites atuais
 
 - O store é somente em memória; não há persistência entre execuções.
-- O ledger imutável (#3) está descrito em [`docs/ledger.md`](ledger.md) e mantém deduplicação permanente por chave; a conciliação em tempo real (#4) está em [`docs/conciliacao.md`](conciliacao.md) e a observabilidade (#5) ainda será implementada em issue própria.
+- O ledger imutável (#3) está descrito em [`docs/ledger.md`](ledger.md) e mantém deduplicação permanente por chave; a conciliação em tempo real (#4) está em [`docs/conciliacao.md`](conciliacao.md); a observabilidade (#5), que registra os desfechos da idempotência com correlação por evento fictício, está em [`docs/observabilidade.md`](observabilidade.md).
 
 Todos os identificadores, chaves, nomes, valores e descrições usados aqui são fictícios e seguem [`docs/convencoes.md`](convencoes.md).

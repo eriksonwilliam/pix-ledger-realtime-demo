@@ -97,6 +97,79 @@ test("conciliação em tempo real lista classificações, divergências e resolu
   assert.match(output, /Ledger e saldo idênticos antes e depois da resolução: sim/);
 });
 
+test("observabilidade exibe métricas, logs JSONL seguros, correlação e alertas simulados", () => {
+  const output = runCli(["--observabilidade"]);
+  assert.match(output, /Observabilidade da demo/);
+  assert.match(output, /- Eventos recebidos: 17/);
+  assert.match(output, /- Duplicados: 2/);
+  assert.match(output, /- Conflitos: 2/);
+  assert.match(output, /- Lançamentos: 6/);
+  assert.match(output, /- Divergências detectadas: 2/);
+  assert.match(output, /- Divergências resolvidas: 1/);
+  assert.match(output, /- Divergências abertas: 1/);
+  assert.match(output, /corr_fict_[0-9a-f]{12}/);
+  assert.match(output, /OBS_DIVERGENCE_OPEN/);
+  assert.match(output, /OBS_PENDING_DELAYED/);
+  assert.match(output, /evt_fict_obs_div -> corr_fict_[0-9a-f]{12}/);
+  assert.match(output, /lançamento=lanc_fict_0006/);
+  assert.match(output, /dados 100% fictícios/);
+
+  const allowed = new Set([
+    "sequence",
+    "timestamp",
+    "level",
+    "component",
+    "event",
+    "correlationId",
+    "eventId",
+    "entryId",
+    "divergenceId",
+    "reversesEntryId",
+    "classification",
+    "status",
+    "kind",
+    "ageMs",
+    "thresholdMs",
+  ]);
+  const logLines = output.split(/\r?\n/).filter((line) => line.startsWith("{"));
+  assert.ok(logLines.length >= 30);
+  for (const line of logLines) {
+    const record = JSON.parse(line) as Record<string, unknown>;
+    for (const key of Object.keys(record)) {
+      assert.ok(allowed.has(key), `campo não permitido no log: ${key}`);
+    }
+    assert.match(String(record.correlationId), /^corr_fict_[0-9a-f]{12}$/);
+  }
+
+  for (const sensitive of [
+    "exemplo.invalid",
+    "Transportadora Fictícia Ltda",
+    "Ana Cliente Fictícia",
+    "Recebimento fictício de frete",
+    "Repasse fictício semanal",
+    "R$",
+  ]) {
+    assert.ok(!output.includes(sensitive), `dado sensível exibido: ${sensitive}`);
+  }
+});
+
+test("saude verifica a demo localmente sem servidor e retorna status ok", () => {
+  const output = runCli(["--saude"]);
+  assert.match(output, /Saúde da demo/);
+  assert.match(output, /sem servidor e sem integração externa/);
+  assert.match(output, /\[OK\] amostra_ficticia/);
+  assert.match(output, /\[OK\] ledger_derivado/);
+  assert.match(output, /\[OK\] conciliacao_sem_pendencias/);
+  assert.match(output, /\[OK\] metricas_e_logs/);
+  assert.match(output, /\[OK\] sem_alertas_simulados/);
+  assert.match(output, /- Eventos recebidos: 10/);
+  assert.match(output, /- Duplicados: 0/);
+  assert.match(output, /- Conflitos: 0/);
+  assert.match(output, /- Lançamentos: 5/);
+  assert.match(output, /Status: ok/);
+  assert.ok(!output.includes("exemplo.invalid"));
+});
+
 test("mais de um modo na mesma execução retorna código de erro", () => {
   assert.throws(
     () => runCli(["--ledger", "--extrato"]),

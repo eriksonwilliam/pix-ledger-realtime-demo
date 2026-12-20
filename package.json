@@ -14,6 +14,8 @@
     "extrato": "node src/cli.ts --extrato",
     "correcao": "node src/cli.ts --correcao",
     "conciliacao": "node src/cli.ts --conciliacao",
+    "observabilidade": "node src/cli.ts --observabilidade",
+    "saude": "node src/cli.ts --saude",
     "test": "node --test \"test/**/*.test.ts\"",
     "typecheck": "tsc --noEmit"
   },

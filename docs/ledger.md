@@ -132,6 +132,6 @@ npm run correcao    # demonstra uma compensação fictícia do último lançamen
 - O ledger é somente em memória; não há persistência entre execuções.
 - Nenhum dado real de conta, chave, pessoa ou transação é aceito ou usado.
 - A conciliação em tempo real (#4) está documentada em [`docs/conciliacao.md`](conciliacao.md) e apenas lê o ledger, sem alterar lançamentos nem saldo.
-- A observabilidade (#5) fica para a próxima issue.
+- A observabilidade (#5) está documentada em [`docs/observabilidade.md`](observabilidade.md): `LedgerStore` aceita `observability` opcional para registrar lançamentos, duplicados, conflitos e compensações com correlação por evento fictício, sem alterar o comportamento do ledger.
 
 Todos os identificadores, chaves, nomes, valores e descrições usados aqui são fictícios e seguem [`docs/convencoes.md`](convencoes.md).
