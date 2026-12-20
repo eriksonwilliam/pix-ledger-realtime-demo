@@ -34,7 +34,8 @@ O contrato exige marcadores explícitos de ficção: IDs `evt_fict_*`, `idem_fic
 - Issue #2: idempotência em memória com replay de reenvios, conflito explícito de payload, proteção contra duplicidade em andamento e retenção de chaves.
 - Issue #3: ledger em memória com lançamentos imutáveis, saldo derivado, correção por compensação, extrato determinístico e deduplicação idempotente.
 - Issue #4: conciliação em tempo real com classificações, fila de divergências com motivo e próximo passo manual, resolução auditável e reprocessamento idempotente.
-- Próximas etapas: observabilidade (#5) e posts técnicos (#6).
+- Issue #5: observabilidade em memória com métricas, logs estruturados seguros, correlação por evento fictício, alertas simulados e verificação local de saúde.
+- Próximas etapas: posts técnicos (#6).
 
 ## Estrutura do repositório
 
@@ -46,13 +47,15 @@ docs/eventos-pix.md               Documentação dos campos, tipos e exemplos do
 docs/idempotencia.md              Fluxos de idempotência, conflitos e retenção de chaves
 docs/ledger.md                    Lançamentos imutáveis, saldo derivado, compensação e extrato
 docs/conciliacao.md               Conciliação em tempo real, classificações e fila de divergências
+docs/observabilidade.md           Métricas, logs seguros, correlação, alertas simulados e saúde da demo
 src/domain/pix-event.ts           Tipos TypeScript e validação contra o schema
 src/domain/idempotency.ts         Store de idempotência, digest canônico e conflitos
 src/domain/money.ts               Aritmética inteira em centavos e formatação BRL
 src/domain/ledger.ts              Ledger imutável, saldo derivado, compensação e extrato
 src/domain/reconciliation.ts      Conciliação em tempo real, divergências e trilha de resolução
+src/domain/observability.ts       Métricas, logs estruturados, correlação e alertas simulados
 src/fixtures.ts                   Leitura e validação da amostra NDJSON
-src/cli.ts                        Comandos de validação, exibição, ledger, extrato e conciliação
+src/cli.ts                        Comandos de validação, exibição, ledger, extrato, conciliação e saúde
 test/                             Testes com node:test
 ```
 
@@ -71,6 +74,8 @@ npm run ledger     # registra a amostra no ledger imutável e mostra o saldo der
 npm run extrato    # consulta o extrato fictício em ordem cronológica determinística
 npm run correcao   # demonstra uma correção por lançamento compensatório fictício
 npm run conciliacao # demonstra a conciliação em tempo real e a fila de divergências
+npm run observabilidade # exibe métricas, logs estruturados, correlação e alertas simulados
+npm run saude      # verifica localmente a saúde da demo, sem servidor
 npm test           # executa os testes
 npm run typecheck  # verifica os tipos TypeScript
 ```
@@ -87,6 +92,7 @@ Nenhum dado real, serviço externo ou movimentação financeira é necessário.
 6. Leia [`docs/idempotencia.md`](docs/idempotencia.md) para entender reenvios, conflitos de payload, duplicatas em andamento e retenção de chaves.
 7. Leia [`docs/ledger.md`](docs/ledger.md) e rode `npm run ledger`, `npm run extrato` e `npm run correcao` para ver lançamentos imutáveis, saldo derivado e compensação.
 8. Leia [`docs/conciliacao.md`](docs/conciliacao.md) e rode `npm run conciliacao` para acompanhar classificações, fila de divergências com motivo e próximo passo manual, resolução auditável e reprocessamento idempotente.
-9. Siga as issues do repositório para acompanhar a evolução: observabilidade (#5) e posts (#6).
+9. Leia [`docs/observabilidade.md`](docs/observabilidade.md) e rode `npm run observabilidade` e `npm run saude` para ver métricas, logs estruturados sem dados sensíveis, correlação por evento fictício, alertas simulados e a saúde local da demo.
+10. Siga as issues do repositório para acompanhar a evolução: posts técnicos (#6).
 
 As issues organizam o trabalho por tema, com objetivo, escopo, fora de escopo e critérios de aceite.

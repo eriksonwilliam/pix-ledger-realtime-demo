@@ -1,6 +1,10 @@
 import { computePayloadDigest } from "./idempotency.ts";
 import type { LedgerEntry } from "./ledger.ts";
 import { formatBRL } from "./money.ts";
+import {
+  DEFAULT_PENDING_DELAY_THRESHOLD_MS,
+  type Observability,
+} from "./observability.ts";
 import { validatePixEvent, type PixEvent } from "./pix-event.ts";
 
 export const RECONCILIATION_CLASSIFICATIONS = [
@@ -126,6 +130,8 @@ export interface ReconciliationSummary {
 
 export interface ReconciliationStoreOptions {
   readonly now?: () => number;
+  readonly observability?: Observability;
+  readonly pendingDelayThresholdMs?: number;
 }
 
 interface ExpectedEventRecord {
@@ -174,11 +180,20 @@ export class ReconciliationStore {
   readonly #divergenceIdByKey = new Map<string, string>();
   readonly #divergenceOrder: string[] = [];
   readonly #audit: ReconciliationAuditRecord[] = [];
+  readonly #observability: Observability | undefined;
+  readonly #pendingDelayThresholdMs: number;
   #nextDivergenceSequence = 1;
 
   constructor(ledger: LedgerView, options: ReconciliationStoreOptions = {}) {
+    const pendingDelayThresholdMs =
+      options.pendingDelayThresholdMs ?? DEFAULT_PENDING_DELAY_THRESHOLD_MS;
+    if (!Number.isSafeInteger(pendingDelayThresholdMs) || pendingDelayThresholdMs <= 0) {
+      throw new RangeError("pendingDelayThresholdMs deve ser um inteiro positivo");
+    }
     this.#ledger = ledger;
     this.#now = options.now ?? Date.now;
+    this.#observability = options.observability;
+    this.#pendingDelayThresholdMs = pendingDelayThresholdMs;
   }
 
   ingestExpectedEvent(input: unknown): IngestOutcome {
@@ -196,6 +211,7 @@ export class ReconciliationStore {
 
     if (existing !== undefined) {
       if (existing.digest === digest) {
+        this.#observability?.recordReconciliationDuplicate(event.eventId);
         return {
           status: "duplicate",
           result: Object.freeze({
@@ -217,6 +233,10 @@ export class ReconciliationStore {
           "Investigar a origem do payload divergente e manter o processamento original; registrar a decisão manualmente se necessário.",
         eventId: event.eventId,
       });
+      this.#observability?.recordReconciliationConflict(
+        event.eventId,
+        divergence.divergenceId,
+      );
 
       return {
         status: "conflict",
@@ -242,7 +262,13 @@ export class ReconciliationStore {
 
     this.#reconcileAll();
 
-    return { status: "accepted", result: this.#resultFor(event.eventId) };
+    const result = this.#resultFor(event.eventId);
+    this.#observability?.recordReconciliationAccepted(
+      event.eventId,
+      result.classification,
+      result.entryId,
+    );
+    return { status: "accepted", result };
   }
 
   reconcile(): readonly EventReconciliation[] {
@@ -302,6 +328,12 @@ export class ReconciliationStore {
 
     this.#divergencesById.set(divergenceId, resolved);
     this.#appendAudit("divergence_resolved", resolved, trimmedNote, resolvedAt);
+    this.#observability?.recordDivergenceResolved({
+      divergenceId: resolved.divergenceId,
+      kind: resolved.kind,
+      ...(resolved.eventId !== undefined ? { eventId: resolved.eventId } : {}),
+      ...(resolved.entryId !== undefined ? { entryId: resolved.entryId } : {}),
+    });
     return resolved;
   }
 
@@ -386,6 +418,7 @@ export class ReconciliationStore {
       const primary = matches[0];
       if (primary === undefined) {
         this.#storeResult(record, this.#pendingResult(event));
+        this.#observePendingDelay(record);
         continue;
       }
 
@@ -562,7 +595,24 @@ export class ReconciliationStore {
     this.#divergenceIdByKey.set(input.key, divergenceId);
     this.#divergenceOrder.push(divergenceId);
     this.#appendAudit("divergence_detected", divergence, input.reason, detectedAt);
+    this.#observability?.recordDivergenceDetected({
+      divergenceId,
+      kind: input.kind,
+      ...(input.eventId !== undefined ? { eventId: input.eventId } : {}),
+      ...(input.entryId !== undefined ? { entryId: input.entryId } : {}),
+    });
     return divergence;
+  }
+
+  #observePendingDelay(record: ExpectedEventRecord): void {
+    const ageMs = this.#now() - Date.parse(record.ingestedAt);
+    if (ageMs >= this.#pendingDelayThresholdMs) {
+      this.#observability?.recordPendingDelayed({
+        eventId: record.event.eventId,
+        ageMs,
+        thresholdMs: this.#pendingDelayThresholdMs,
+      });
+    }
   }
 
   #storeResult(record: ExpectedEventRecord, result: EventReconciliation): void {

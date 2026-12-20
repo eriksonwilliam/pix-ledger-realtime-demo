@@ -2,9 +2,11 @@ import {
   computePayloadDigest,
   IdempotencyConflictError,
   IdempotencyStore,
+  type IdempotencyOutcome,
   type IdempotencyStoreOptions,
 } from "./idempotency.ts";
 import { assertPositiveCents } from "./money.ts";
+import type { Observability } from "./observability.ts";
 import {
   FICTITIOUS_MARKERS,
   validatePixEvent,
@@ -84,10 +86,12 @@ export class LedgerStore {
   readonly #byIdempotencyKey = new Map<string, IdempotencyIndexEntry>();
   readonly #idempotency: IdempotencyStore;
   readonly #now: () => number;
+  readonly #observability: Observability | undefined;
 
   constructor(options: LedgerStoreOptions = {}) {
     this.#idempotency = new IdempotencyStore(options);
     this.#now = options.now ?? Date.now;
+    this.#observability = options.observability;
   }
 
   async postFromEvent(input: unknown): Promise<LedgerPostOutcome> {
@@ -112,20 +116,31 @@ export class LedgerStore {
     const existing = this.#byIdempotencyKey.get(event.idempotencyKey);
     if (existing !== undefined) {
       if (existing.digest !== digest) {
+        this.#observability?.recordLedgerConflict(event.eventId);
         throw new IdempotencyConflictError(
           event.idempotencyKey,
           existing.digest,
           digest,
         );
       }
+      this.#observability?.recordLedgerDuplicate(event.eventId, existing.entry.entryId);
       return { status: "replayed", entry: existing.entry };
     }
 
-    const outcome = await this.#idempotency.execute(event, () =>
-      this.#appendEventEntry(event),
-    );
+    let outcome: IdempotencyOutcome<LedgerEntry>;
+    try {
+      outcome = await this.#idempotency.execute(event, () =>
+        this.#appendEventEntry(event),
+      );
+    } catch (error) {
+      if (error instanceof IdempotencyConflictError) {
+        this.#observability?.recordLedgerConflict(event.eventId);
+      }
+      throw error;
+    }
 
     if (outcome.status === "in_progress") {
+      this.#observability?.recordLedgerInProgress(event.eventId);
       return { status: "in_progress" };
     }
 
@@ -134,10 +149,13 @@ export class LedgerStore {
       entry: outcome.result,
     });
 
-    return {
-      status: outcome.status === "processed" ? "posted" : "replayed",
-      entry: outcome.result,
-    };
+    if (outcome.status === "processed") {
+      this.#observability?.recordLedgerPost(event.eventId, outcome.result.entryId);
+      return { status: "posted", entry: outcome.result };
+    }
+
+    this.#observability?.recordLedgerDuplicate(event.eventId, outcome.result.entryId);
+    return { status: "replayed", entry: outcome.result };
   }
 
   postReversal(request: LedgerReversalRequest): LedgerEntry {
@@ -191,6 +209,14 @@ export class LedgerStore {
     this.#entries.push(reversal);
     this.#entriesById.set(reversal.entryId, reversal);
     this.#reversalsByOriginalId.set(original.entryId, reversal);
+    this.#observability?.recordLedgerReversal({
+      correlationSeed: original.sourceEventId ?? original.entryId,
+      ...(original.sourceEventId !== undefined
+        ? { eventId: original.sourceEventId }
+        : {}),
+      originalEntryId: original.entryId,
+      reversalEntryId: reversal.entryId,
+    });
 
     return reversal;
   }

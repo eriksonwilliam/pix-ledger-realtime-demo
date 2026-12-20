@@ -132,6 +132,6 @@ npm test              # executa todos os testes, incluindo os de conciliação
 
 - A conciliação é somente em memória e não persiste entre execuções.
 - Não há integração com Pix real, bancos, PSPs ou extratos reais.
-- A observabilidade dedicada (#5) fica para a próxima issue.
+- A observabilidade (#5), com métricas, logs estruturados, correlação e alertas simulados de divergência e atraso, está documentada em [`docs/observabilidade.md`](observabilidade.md).
 
 Todos os identificadores, chaves, nomes, contas, valores e descrições usados aqui são fictícios e seguem [`docs/convencoes.md`](convencoes.md).

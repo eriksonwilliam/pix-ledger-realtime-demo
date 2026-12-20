@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { Observability } from "./observability.ts";
 import { validatePixEvent, type PixEvent } from "./pix-event.ts";
 
 export const DEFAULT_IDEMPOTENCY_RETENTION_MS = 24 * 60 * 60 * 1000;
@@ -25,6 +26,7 @@ export class IdempotencyConflictError extends Error {
 export interface IdempotencyStoreOptions {
   readonly retentionMs?: number;
   readonly now?: () => number;
+  readonly observability?: Observability;
 }
 
 export type IdempotencyHandler<T> = (event: PixEvent) => T | Promise<T>;
@@ -72,6 +74,7 @@ export class IdempotencyStore {
   readonly #records = new Map<string, IdempotencyRecord>();
   readonly #retentionMs: number;
   readonly #now: () => number;
+  readonly #observability: Observability | undefined;
 
   constructor(options: IdempotencyStoreOptions = {}) {
     const retentionMs = options.retentionMs ?? DEFAULT_IDEMPOTENCY_RETENTION_MS;
@@ -80,6 +83,7 @@ export class IdempotencyStore {
     }
     this.#retentionMs = retentionMs;
     this.#now = options.now ?? Date.now;
+    this.#observability = options.observability;
   }
 
   get retentionMs(): number {
@@ -102,11 +106,14 @@ export class IdempotencyStore {
 
     if (existing !== undefined) {
       if (existing.digest !== digest) {
+        this.#observability?.recordIdempotencyOutcome(validEvent.eventId, "conflict");
         throw new IdempotencyConflictError(idempotencyKey, existing.digest, digest);
       }
       if (existing.state === "in_progress") {
+        this.#observability?.recordIdempotencyOutcome(validEvent.eventId, "in_progress");
         return { status: "in_progress" };
       }
+      this.#observability?.recordIdempotencyOutcome(validEvent.eventId, "replayed");
       return { status: "replayed", result: existing.result as T };
     }
 
@@ -120,6 +127,7 @@ export class IdempotencyStore {
         expiresAt: this.#now() + this.#retentionMs,
         result,
       });
+      this.#observability?.recordIdempotencyOutcome(validEvent.eventId, "processed");
       return { status: "processed", result };
     } catch (error) {
       this.#records.delete(idempotencyKey);

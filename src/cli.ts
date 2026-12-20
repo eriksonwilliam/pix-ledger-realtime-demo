@@ -1,5 +1,12 @@
+import { IdempotencyConflictError } from "./domain/idempotency.ts";
 import { LedgerStore, type LedgerEntry } from "./domain/ledger.ts";
 import { formatBRL } from "./domain/money.ts";
+import {
+  ALERT_CODES,
+  evaluateDemoHealth,
+  Observability,
+  type SimulatedAlert,
+} from "./domain/observability.ts";
 import type { PixEvent } from "./domain/pix-event.ts";
 import {
   CLASSIFICATION_LABELS,
@@ -19,6 +26,8 @@ const HELP = [
   "  npm run extrato               Consulta o extrato fictício em ordem cronológica determinística",
   "  npm run correcao              Demonstra uma correção por lançamento compensatório fictício",
   "  npm run conciliacao           Concilia eventos fictícios em tempo real e mostra a fila de divergências",
+  "  npm run observabilidade       Exibe métricas, logs estruturados, correlação e alertas simulados",
+  "  npm run saude                 Verifica localmente a saúde da demo, sem servidor",
   "  npm run demo -- --help        Exibe esta ajuda",
 ].join("\n");
 
@@ -28,6 +37,8 @@ const MODE_FLAGS = new Set([
   "--extrato",
   "--correcao",
   "--conciliacao",
+  "--observabilidade",
+  "--saude",
 ]);
 
 function formatTimestamp(iso: string): string {
@@ -367,6 +378,266 @@ async function runConciliacao(): Promise<number> {
   return 0;
 }
 
+function formatAlert(alert: SimulatedAlert): string {
+  const label =
+    alert.code === ALERT_CODES.openDivergence
+      ? "divergência aberta"
+      : "pendência atrasada";
+  const refs = [
+    alert.eventId ? `evento=${alert.eventId}` : "",
+    alert.divergenceId ? `divergência=${alert.divergenceId}` : "",
+    alert.entryId ? `lançamento=${alert.entryId}` : "",
+    alert.ageMs !== undefined && alert.thresholdMs !== undefined
+      ? `atraso=${alert.ageMs}ms limite=${alert.thresholdMs}ms`
+      : "",
+  ]
+    .filter((part) => part.length > 0)
+    .join("; ");
+  return `[${alert.alertId}] ${label} — ${alert.code}${refs.length > 0 ? ` — ${refs}` : ""} (${alert.createdAt})`;
+}
+
+function metricsLines(metrics: ReturnType<Observability["metrics"]>): readonly string[] {
+  return [
+    `- Eventos recebidos: ${metrics.eventsReceived}`,
+    `- Duplicados: ${metrics.eventsDuplicate}`,
+    `- Conflitos: ${metrics.eventsConflict}`,
+    `- Em andamento: ${metrics.eventsInProgress}`,
+    `- Lançamentos: ${metrics.ledgerEntriesPosted}`,
+    `- Divergências detectadas: ${metrics.divergencesDetected}`,
+    `- Divergências resolvidas: ${metrics.divergencesResolved}`,
+    `- Divergências abertas: ${metrics.divergencesOpen}`,
+  ];
+}
+
+async function runObservabilidade(): Promise<number> {
+  const events = loadPixEventsFixture();
+  const [first, second] = events;
+  if (first === undefined || second === undefined) {
+    throw new Error("Amostra fictícia insuficiente para demonstrar a observabilidade");
+  }
+
+  let current = Date.UTC(2026, 11, 20, 12, 0, 0);
+  const now = () => current;
+  const observability = new Observability({ now });
+  const ledger = new LedgerStore({ now, observability });
+  const reconciliation = new ReconciliationStore(ledger, {
+    now,
+    observability,
+    pendingDelayThresholdMs: 60_000,
+  });
+
+  for (const event of events) {
+    const posted = await ledger.postFromEvent(event);
+    if (posted.status !== "posted") {
+      throw new Error(
+        `Evento fictício repetido no cenário de observabilidade: ${event.eventId} (${posted.status})`,
+      );
+    }
+    const accepted = reconciliation.ingestExpectedEvent(event);
+    if (accepted.status !== "accepted") {
+      throw new Error(
+        `Evento fictício esperado repetido na observabilidade: ${event.eventId} (${accepted.status})`,
+      );
+    }
+  }
+  reconciliation.reconcile();
+
+  const duplicateLedger = await ledger.postFromEvent(first);
+  if (duplicateLedger.status !== "replayed") {
+    throw new Error("Esperava reconhecer o reenvio fictício no ledger como duplicado");
+  }
+  const duplicateReconciliation = reconciliation.ingestExpectedEvent(first);
+  if (duplicateReconciliation.status !== "duplicate") {
+    throw new Error("Esperava reconhecer o reenvio fictício na conciliação como duplicado");
+  }
+
+  const conflictingEvent: PixEvent = {
+    ...first,
+    description: "Conflito fictício de payload no mesmo evento",
+  };
+  try {
+    await ledger.postFromEvent(conflictingEvent);
+    throw new Error("Esperava conflito de payload no ledger fictício");
+  } catch (error) {
+    if (!(error instanceof IdempotencyConflictError)) throw error;
+  }
+  const conflictReconciliation =
+    reconciliation.ingestExpectedEvent(conflictingEvent);
+  if (conflictReconciliation.status !== "conflict") {
+    throw new Error("Esperava conflito de payload na conciliação fictícia");
+  }
+
+  const divergenceActual: PixEvent = {
+    ...second,
+    eventId: "evt_fict_obs_div",
+    idempotencyKey: "idem_fict_obs_div",
+    endToEndId: "E_FICT_OBSDIV",
+    amountCents: 9000,
+    description: "Evento fictício base para divergência de valor",
+  };
+  const divergencePosted = await ledger.postFromEvent(divergenceActual);
+  if (divergencePosted.status !== "posted") {
+    throw new Error("Esperava lançar o evento fictício base da divergência");
+  }
+  const divergenceExpected: PixEvent = {
+    ...divergenceActual,
+    amountCents: 9010,
+    description: "Evento fictício esperado com valor divergente",
+  };
+  const divergenceAccepted =
+    reconciliation.ingestExpectedEvent(divergenceExpected);
+  if (
+    divergenceAccepted.status !== "accepted" ||
+    divergenceAccepted.result.classification !== "amount_mismatch"
+  ) {
+    throw new Error("Esperava divergência de valor no cenário de observabilidade");
+  }
+
+  const pendingEvent: PixEvent = {
+    ...first,
+    eventId: "evt_fict_obs_pend",
+    idempotencyKey: "idem_fict_obs_pend",
+    endToEndId: "E_FICT_OBSPEND",
+    occurredAt: new Date(current).toISOString(),
+    description: "Evento fictício pendente para alerta de atraso",
+  };
+  const pendingAccepted = reconciliation.ingestExpectedEvent(pendingEvent);
+  if (
+    pendingAccepted.status !== "accepted" ||
+    pendingAccepted.result.classification !== "pending"
+  ) {
+    throw new Error("Esperava evento fictício pendente no cenário de observabilidade");
+  }
+
+  current += 120_000;
+  reconciliation.reconcile();
+
+  const amountDivergence = reconciliation
+    .divergences()
+    .find((divergence) => divergence.kind === "amount_mismatch");
+  if (amountDivergence === undefined) {
+    throw new Error("Esperava divergência fictícia de valor para resolução");
+  }
+  current += 60_000;
+  reconciliation.resolveDivergence(
+    amountDivergence.divergenceId,
+    "Resolução fictícia registrada na observabilidade.",
+  );
+
+  const metrics = observability.metrics();
+  console.log("Observabilidade da demo — dados fictícios");
+  console.log("=========================================");
+  console.log(`Fonte: ${FIXTURE_LABEL}`);
+  console.log("");
+  console.log("Métricas");
+  console.log("--------");
+  for (const line of metricsLines(metrics)) {
+    console.log(line);
+  }
+  console.log("");
+  console.log("Logs estruturados (JSONL seguro, somente campos permitidos)");
+  console.log("------------------------------------------------------------");
+  for (const record of observability.logs()) {
+    console.log(JSON.stringify(record));
+  }
+  console.log("");
+  console.log("Trilha de correlação por evento fictício");
+  console.log("----------------------------------------");
+  for (const eventId of ["evt_fict_0001", "evt_fict_obs_div", "evt_fict_obs_pend"]) {
+    console.log(`${eventId} -> ${observability.correlationIdFor(eventId)}`);
+    for (const record of observability.traceForEvent(eventId)) {
+      const refs = [
+        record.entryId ? `lançamento=${record.entryId}` : "",
+        record.divergenceId ? `divergência=${record.divergenceId}` : "",
+        record.classification ? `classificação=${record.classification}` : "",
+        record.status ? `status=${record.status}` : "",
+      ]
+        .filter((part) => part.length > 0)
+        .join("; ");
+      console.log(
+        `  [${String(record.sequence).padStart(3, "0")}] ${record.component}/${record.event}${refs.length > 0 ? ` — ${refs}` : ""}`,
+      );
+    }
+  }
+  console.log("");
+  console.log("Alertas simulados (sem integração externa)");
+  console.log("-----------------------------------------");
+  const alerts = observability.alerts();
+  if (alerts.length === 0) {
+    console.log("Nenhum alerta simulado.");
+  } else {
+    for (const alert of alerts) {
+      console.log(formatAlert(alert));
+    }
+  }
+  console.log("");
+  console.log("Logs sem nomes, chaves Pix, descrições ou valores; dados 100% fictícios.");
+  return 0;
+}
+
+async function runSaude(): Promise<number> {
+  const events = loadPixEventsFixture();
+  const current = Date.UTC(2026, 11, 20, 12, 0, 0);
+  const now = () => current;
+  const observability = new Observability({ now });
+  const ledger = new LedgerStore({ now, observability });
+  const reconciliation = new ReconciliationStore(ledger, { now, observability });
+
+  for (const event of events) {
+    const posted = await ledger.postFromEvent(event);
+    if (posted.status !== "posted") {
+      throw new Error(
+        `Evento fictício repetido na verificação de saúde: ${event.eventId} (${posted.status})`,
+      );
+    }
+    const accepted = reconciliation.ingestExpectedEvent(event);
+    if (accepted.status !== "accepted") {
+      throw new Error(
+        `Evento fictício esperado repetido na verificação de saúde: ${event.eventId} (${accepted.status})`,
+      );
+    }
+  }
+  reconciliation.reconcile();
+
+  const recomputedBalance = ledger
+    .entries()
+    .reduce(
+      (total, entry) =>
+        total + (entry.kind === "credit" ? entry.amountCents : -entry.amountCents),
+      0,
+    );
+  const metrics = observability.metrics();
+  const report = evaluateDemoHealth({
+    fixtureEvents: events.length,
+    ledgerEntries: ledger.entries().length,
+    ledgerBalanceMatches: recomputedBalance === ledger.balanceCents(),
+    reconciliationPending: reconciliation.summary().pendingEvents,
+    metrics,
+    logCount: observability.logs().length,
+    alerts: observability.alerts(),
+  });
+
+  console.log("Saúde da demo — dados fictícios");
+  console.log("================================");
+  console.log(`Fonte: ${FIXTURE_LABEL}`);
+  console.log("");
+  console.log("Verificações locais (sem servidor e sem integração externa)");
+  console.log("-----------------------------------------------------------");
+  for (const check of report.checks) {
+    console.log(`[${check.ok ? "OK" : "FALHA"}] ${check.name}: ${check.detail}`);
+  }
+  console.log("");
+  console.log("Métricas observadas");
+  console.log("-------------------");
+  for (const line of metricsLines(metrics)) {
+    console.log(line);
+  }
+  console.log("");
+  console.log(`Status: ${report.status}`);
+  console.log("Todos os dados são 100% fictícios.");
+  return report.status === "ok" ? 0 : 1;
+}
+
 async function main(args: readonly string[]): Promise<number> {
   if (args.includes("--help") || args.includes("-h")) {
     console.log(HELP);
@@ -397,6 +668,12 @@ async function main(args: readonly string[]): Promise<number> {
   if (args.includes("--conciliacao")) {
     return runConciliacao();
   }
+  if (args.includes("--observabilidade")) {
+    return runObservabilidade();
+  }
+  if (args.includes("--saude")) {
+    return runSaude();
+  }
 
   const events = loadPixEventsFixture();
 
@@ -423,7 +700,7 @@ async function main(args: readonly string[]): Promise<number> {
   console.log("");
   console.log("Todos os nomes, chaves, identificadores e valores são fictícios.");
   console.log(
-    "Idempotência (#2), ledger imutável (#3) e conciliação em tempo real (#4) disponíveis.",
+    "Idempotência (#2), ledger imutável (#3), conciliação em tempo real (#4) e observabilidade (#5) disponíveis.",
   );
   return 0;
 }
