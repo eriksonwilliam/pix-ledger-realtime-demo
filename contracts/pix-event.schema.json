@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/pix-ledger-realtime-demo/contracts/pix-event.schema.json",
+  "title": "Evento Pix simulado (fictício)",
+  "description": "Contrato de um evento Pix simulado. Todos os identificadores, chaves, nomes e valores são fictícios e não representam transações reais.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "idempotencyKey",
+    "type",
+    "occurredAt",
+    "endToEndId",
+    "amountCents",
+    "currency",
+    "payer",
+    "payee"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1,
+      "description": "Versão do contrato de eventos."
+    },
+    "eventId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^evt_fict_[a-z0-9_]+$",
+      "description": "Identificador único desta ocorrência de evento fictício."
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^idem_fict_[a-z0-9_]+$",
+      "description": "Chave de idempotência fornecida pelo simulador; reenvios usam a mesma chave."
+    },
+    "type": {
+      "type": "string",
+      "enum": ["pix.received", "pix.sent"],
+      "description": "Tipo do evento em relação à conta de referência fictícia da demo."
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Instante do evento em ISO 8601 com fuso (preferencialmente UTC)."
+    },
+    "endToEndId": {
+      "type": "string",
+      "maxLength": 64,
+      "pattern": "^E_FICT_[A-Za-z0-9]+$",
+      "description": "Identificador ponta a ponta fictício; o prefixo E_FICT_ não existe no arranjo Pix real."
+    },
+    "amountCents": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999999999,
+      "description": "Valor fictício em centavos, sempre inteiro."
+    },
+    "currency": {
+      "type": "string",
+      "const": "BRL",
+      "description": "Moeda da demo; os valores continuam sendo fictícios."
+    },
+    "payer": {
+      "$ref": "#/$defs/participant"
+    },
+    "payee": {
+      "$ref": "#/$defs/participant"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 140,
+      "description": "Descrição opcional e fictícia do lançamento."
+    }
+  },
+  "$defs": {
+    "participant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "pixKey"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Nome fictício do participante (use Fictício, Fictícia ou Exemplo)."
+        },
+        "pixKey": {
+          "type": "string",
+          "maxLength": 120,
+          "pattern": "^fict-[a-z0-9][a-z0-9._-]*@exemplo\\.invalid$",
+          "description": "Chave Pix fictícia usando o domínio reservado .invalid."
+        }
+      }
+    }
+  }
+}

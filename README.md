@@ -26,6 +26,49 @@ Demonstrar um fluxo simulado de eventos Pix que registra lançamentos em um ledg
 
 Todos os nomes, chaves, valores, contas e eventos usados neste repositório são fictícios e servem apenas para fins educacionais.
 
-## Como acompanhar
+O contrato exige marcadores explícitos de ficção: IDs `evt_fict_*`, `idem_fict_*` e `E_FICT_*`, além de chaves `fict-*@exemplo.invalid` no domínio reservado `.invalid`. A conta de referência da demo é `fict-conta-demo@exemplo.invalid`.
+
+## Status
+
+Fundação entregue pela issue #1: estrutura, convenções, contrato de eventos, amostra fictícia validável e comandos de acompanhamento. As próximas etapas adicionam idempotência (#2), ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts técnicos (#6).
+
+## Estrutura do repositório
+
+```text
+contracts/pix-event.schema.json   Contrato JSON Schema (Draft 2020-12) dos eventos Pix simulados
+data/eventos-pix-ficticios.ndjson Amostra oficial de eventos 100% fictícios (um JSON por linha)
+docs/convencoes.md                Convenções do projeto e regras de dados fictícios
+docs/eventos-pix.md               Documentação dos campos, tipos e exemplos do contrato
+src/domain/pix-event.ts           Tipos TypeScript e validação contra o schema
+src/fixtures.ts                   Leitura e validação da amostra NDJSON
+src/cli.ts                        Comandos de validação e exibição da demo
+test/                             Testes com node:test
+```
+
+## Pré-requisitos
+
+- Node.js 24 ou superior (executa TypeScript nativamente, sem build)
+- npm
+
+## Como executar
+
+```bash
+npm install
+npm run validar    # valida a amostra contra contracts/pix-event.schema.json
+npm run demo       # valida e exibe a linha do tempo e o resumo dos eventos fictícios
+npm test           # executa os testes
+npm run typecheck  # verifica os tipos TypeScript
+```
+
+Nenhum dado real, serviço externo ou movimentação financeira é necessário.
+
+## Como acompanhar a demo
+
+1. Leia [`docs/eventos-pix.md`](docs/eventos-pix.md) para entender os campos e os dois tipos de evento (`pix.received` e `pix.sent`).
+2. Abra [`data/eventos-pix-ficticios.ndjson`](data/eventos-pix-ficticios.ndjson) e acompanhe os eventos na ordem em que aparecem.
+3. Rode `npm run validar` para confirmar que a amostra respeita o contrato.
+4. Rode `npm run demo` para ver a linha do tempo e o resumo de entradas e saídas da conta fictícia.
+5. Compare a saída com a amostra e as regras de [`docs/convencoes.md`](docs/convencoes.md).
+6. Siga as issues do repositório para acompanhar a evolução: idempotência (#2), ledger (#3), conciliação e divergências (#4), observabilidade (#5) e posts (#6).
 
 As issues organizam o trabalho por tema, com objetivo, escopo, fora de escopo e critérios de aceite.
